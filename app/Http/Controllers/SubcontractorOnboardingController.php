@@ -25,13 +25,23 @@ use Throwable;
 
 class SubcontractorOnboardingController extends Controller
 {
-    public function create(): View
+    private const PORTAL_APPLICATION_URL = 'https://portal.hydrox.au/subcontractor-onboarding';
+
+    public function create(Request $request): View|RedirectResponse
     {
+        if ($this->isPublicWebsite($request)) {
+            return redirect()->away(self::PORTAL_APPLICATION_URL);
+        }
+
         return view('subcontractor-onboardings.create');
     }
 
     public function store(Request $request, StaffIdentityService $identity, SubcontractorDocumentService $documents): RedirectResponse
     {
+        if ($this->isPublicWebsite($request)) {
+            return redirect()->away(self::PORTAL_APPLICATION_URL, 303);
+        }
+
         $data = $this->validatedSubmission($request);
         $identity->assertAvailable($data['email'] ?? null, $data['mobile'] ?? null);
         $data['status'] = 'Pending Review';
@@ -314,6 +324,11 @@ class SubcontractorOnboardingController extends Controller
         $subcontractorOnboarding->appendSyncLog('document_deleted', $subcontractorOnboarding->documentFields()[$field].' was deleted by an administrator.');
 
         return back()->with('status', 'Document archived and retained in history.');
+    }
+
+    private function isPublicWebsite(Request $request): bool
+    {
+        return in_array($request->getHost(), ['hydrox.au', 'www.hydrox.au'], true);
     }
 
     private function validatedSubmission(Request $request): array

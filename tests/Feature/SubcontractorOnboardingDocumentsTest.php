@@ -15,6 +15,20 @@ class SubcontractorOnboardingDocumentsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_website_routes_applicants_to_the_portal(): void
+    {
+        $portal = 'https://portal.hydrox.au/subcontractor-onboarding';
+
+        foreach (['hydrox.au', 'www.hydrox.au'] as $host) {
+            $this->get("https://{$host}/subcontractor-onboarding")->assertRedirect($portal);
+            $this->post("https://{$host}/subcontractor-onboarding", $this->payload())
+                ->assertStatus(303)
+                ->assertRedirect($portal);
+        }
+
+        $this->assertDatabaseCount('subcontractor_onboardings', 0);
+    }
+
     public function test_citizen_requires_resume_and_any_one_citizenship_document(): void
     {
         Storage::fake('public');
